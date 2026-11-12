@@ -86,7 +86,7 @@ async function runTest() {
     assert(css.includes('box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35)'), 'generateMasterCss must soften box-shadow');
     assert(!css.includes('0 0 0 4px rgb(13, 13, 17)'), 'CSS must not inject 4px black ring');
     assert(css.includes('.agy-composer-footer button'), 'CSS must protect footer buttons with frosted styling');
-    assert(css.includes('rgba(18, 20, 28, 0.65)'), 'CSS must provide dark frosted glass background');
+    assert(css.includes('rgba(255, 255, 255, 0.09)'), 'CSS must provide transparent liquid glass button styling');
     console.log('  ✓ CSS accurately targets .surface-composer-card, removes 4px black ring, and styles buttons');
 
     // Test 3: Live CDP DOM Verification of Button Legibility

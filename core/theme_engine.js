@@ -1231,8 +1231,9 @@ aside[aria-label="Sidebar"],
 aside[aria-label="侧边栏"] {
   background: rgba(17, 17, 20, ${sidebarAlpha}) !important;
   background-color: rgba(17, 17, 20, ${sidebarAlpha}) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  contain: paint !important;
   border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
   position: relative !important;
   z-index: 40 !important;
@@ -1287,8 +1288,8 @@ div.shrink-0:has([data-testid="title-menu-bar"]) {
 [data-testid="title-menu-bar"] {
   background: rgba(17, 17, 20, ${headerAlpha}) !important;
   background-color: rgba(17, 17, 20, ${headerAlpha}) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
   position: relative !important;
   z-index: 9000 !important;
@@ -1481,7 +1482,10 @@ div:has(> [id="antigravity.agentSidePanelInputBox"]) {
               0 10px 35px 0 rgba(0, 0, 0, 0.35) !important;
   border-radius: 20px !important;
 }
+` : ''}
+`}
 
+${(isBottomActive || isLeftActive) ? `
 [id="antigravity.agentSidePanelInputBox"] .surface-composer-card .agy-composer-footer button:not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]),
 .surface-composer-card .agy-composer-footer button:not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]),
 [id="antigravity.agentSidePanelInputBox"] .agy-composer-footer button:not([data-testid="voice-start-button"]):not([data-testid="input-cancel-button"]),
@@ -1507,7 +1511,6 @@ div:has(> [id="antigravity.agentSidePanelInputBox"]) {
   transform: translateY(-1px) !important;
 }
 ` : ''}
-`}
 
 [id="antigravity.agentSidePanelInputBox"] div[aria-label="Message input"],
 [id="antigravity.agentSidePanelInputBox"] div[aria-label="消息输入"],
@@ -2049,29 +2052,28 @@ function getClientVideoScript(config) {
         }
       };
       document.addEventListener('visibilitychange', function() {
-      if (document.hidden) {
-        // Only pause modal auxiliary videos (like settings modal)
-        const auxVids = document.querySelectorAll('.antigravity-slot-video[data-slot="settings"]');
-        for (let i = 0; i < auxVids.length; i++) {
-          if (!auxVids[i].paused) {
-            auxVids[i]._pausedByHidden = true;
-            auxVids[i].pause();
+        if (document.hidden) {
+          const allVids = document.querySelectorAll('.antigravity-slot-video, #antigravity-video-left');
+          for (let i = 0; i < allVids.length; i++) {
+            if (!allVids[i].paused) {
+              allVids[i]._pausedByHidden = true;
+              allVids[i].pause();
+            }
           }
+        } else {
+          const allVids = document.querySelectorAll('.antigravity-slot-video, #antigravity-video-left');
+          for (let i = 0; i < allVids.length; i++) {
+            if (allVids[i]._pausedByHidden) {
+              allVids[i]._pausedByHidden = false;
+              allVids[i].play().catch(function(){});
+            }
+          }
+          onWindowWakeup();
         }
-      } else {
-        onWindowWakeup();
-      }
-    });
+      });
       window.addEventListener('focus', onResume, true);
       window.addEventListener('pageshow', onResume, true);
       window.addEventListener('online', onResume, true);
-      window.addEventListener('pointerdown', function() {
-        const now = Date.now();
-        if (!window.__lastPointerNudge || now - window.__lastPointerNudge > 3000) {
-          window.__lastPointerNudge = now;
-          onResume();
-        }
-      }, { passive: true });
     }
 
     function applyVideos() {
@@ -2875,12 +2877,22 @@ function getClientVideoScript(config) {
         window.__isDraggingSplit = true;
         window.__dragStartTime = Date.now();
         pauseVideosForResize();
+        try {
+          window.addEventListener('pointermove', onPointerMove, { passive: true });
+          window.addEventListener('pointerup', onDragEnd, true);
+          window.addEventListener('pointercancel', onDragEnd, true);
+        } catch (_) {}
       }
     };
 
     const onDragEnd = function() {
       if (window.__isDraggingSplit) {
         window.__isDraggingSplit = false;
+        try {
+          window.removeEventListener('pointermove', onPointerMove);
+          window.removeEventListener('pointerup', onDragEnd, true);
+          window.removeEventListener('pointercancel', onDragEnd, true);
+        } catch (_) {}
         resumeVideosAfterResize();
       }
     };
@@ -2906,33 +2918,15 @@ function getClientVideoScript(config) {
     try {
       if (window.__antigravityDragStartHandler) {
         window.removeEventListener('pointerdown', window.__antigravityDragStartHandler, true);
-        window.removeEventListener('pointerup', window.__antigravityDragEndHandler, true);
-        window.removeEventListener('pointercancel', window.__antigravityDragEndHandler, true);
-        if (window.__antigravityPointerMoveHandler) {
-          window.removeEventListener('pointermove', window.__antigravityPointerMoveHandler);
-        }
         window.removeEventListener('blur', window.__antigravityDragEndHandler);
         window.removeEventListener('resize', window.__antigravityResizeHandler);
       }
       window.__antigravityDragStartHandler = onDragStart;
       window.__antigravityDragEndHandler = onDragEnd;
-      window.__antigravityPointerMoveHandler = onPointerMove;
       window.__antigravityResizeHandler = onWindowResize;
       window.addEventListener('pointerdown', onDragStart, true);
-      window.addEventListener('pointerup', onDragEnd, true);
-      window.addEventListener('pointercancel', onDragEnd, true);
-      window.addEventListener('pointermove', onPointerMove, { passive: true });
       window.addEventListener('blur', onDragEnd);
       window.addEventListener('resize', onWindowResize, { passive: true });
-
-      if (window.__antigravityNavClickHandler) {
-        window.removeEventListener('click', window.__antigravityNavClickHandler, true);
-        window.removeEventListener('keydown', window.__antigravityNavKeyHandler, true);
-      }
-      window.__antigravityNavClickHandler = onNavClick;
-      window.__antigravityNavKeyHandler = onNavKey;
-      window.addEventListener('click', onNavClick, true);
-      window.addEventListener('keydown', onNavKey, true);
     } catch(e) {}
 
     if (window.__antigravitySyncInterval) {
@@ -3206,7 +3200,7 @@ function getClientVideoScript(config) {
         const isVisible = (v.id === 'antigravity-video-left') || isVideoVisible(v);
 
         // 1. Paused Anomaly Check (unpause even when window starts minimized/hidden)
-        if (v.paused && isVisible) {
+        if (v.paused && isVisible && !v._pausedByHidden) {
           recoverElement(v, slot, 'paused-while-visible');
           return;
         }
@@ -3222,7 +3216,7 @@ function getClientVideoScript(config) {
             const delta = Math.abs(v.currentTime - v._lastWatchdogTime);
             if (delta < 0.005) {
               v._stallCycles = (v._stallCycles || 0) + 1;
-              if (v._stallCycles >= 3) {
+              if (v._stallCycles >= 5) {
                 v._stallCycles = 0;
                 recoverElement(v, slot, 'progress-stalled-delta-' + delta.toFixed(4));
                 return;
