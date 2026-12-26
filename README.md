@@ -41,6 +41,22 @@
 
 ---
 
+
+## 🖼️ 界面预览
+
+> 顶部预览图见文首 `theme_preview.jpg`。更多实拍截图与动态演示（均位于仓库 `dev/assets/previews/`）：
+
+| 亮色主题工作台 | 暗色主题工作台 |
+| :---: | :---: |
+| ![亮色主题](dev/assets/previews/theme_studio_light.png) | ![暗色主题](dev/assets/previews/theme_studio_dark.png) |
+
+| 预设切换 | 壁纸工坊 |
+| :---: | :---: |
+| ![预设管理](dev/assets/previews/theme_studio_presets.png) | ![壁纸工坊](dev/assets/previews/theme_studio_workshop.png) |
+
+- 动态演示（GIF）：![主题动态演示](dev/assets/previews/theme_showcase.gif)
+- 多面板联动流程：![多面板流程](dev/assets/previews/multi_panel_flow_demo.png)
+
 ##  快速上手
 
 ### 方式 1：使用可视化桌面工作台（强烈推荐）
